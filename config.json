@@ -1,0 +1,41 @@
+{
+  "appName": "Dual AI Assistant",
+  "version": "1.0.0",
+  "characters": {
+    "male": {
+      "id": "male-base",
+      "name": "Aarav",
+      "image": "male-base.jpg",
+      "voice": "default-male"
+    },
+    "female": {
+      "id": "female-base",
+      "name": "Ananya",
+      "image": "Female-base.jpg",
+      "voice": "default-female"
+    }
+  },
+  "tiers": {
+    "free": {
+      "label": "Free",
+      "priceMonthly": 0,
+      "dailyMessages": 20,
+      "customVoices": false,
+      "videoReplies": false
+    },
+    "pro": {
+      "label": "Pro",
+      "priceMonthly": 199,
+      "dailyMessages": 200,
+      "customVoices": true,
+      "videoReplies": false
+    },
+    "premium": {
+      "label": "Premium",
+      "priceMonthly": 499,
+      "dailyMessages": -1,
+      "customVoices": true,
+      "videoReplies": true
+    }
+  }
+}
