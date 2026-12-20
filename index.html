@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dual AI Assistant</title>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#0f172a" />
+    <style>
+      body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+      .card { max-width: 640px; margin: 0 auto; background: #1e293b; border-radius: 14px; padding: 20px; }
+      .chars { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+      .char { background: #0f172a; padding: 10px; border-radius: 10px; text-align: center; }
+      .char img { width: 100%; height: 180px; object-fit: cover; border-radius: 8px; }
+      .tiers { display: grid; gap: 8px; }
+      .tier { background: #0f172a; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1 id="title">Dual AI Assistant</h1>
+      <div class="chars" id="chars"></div>
+      <h3>Plans</h3>
+      <div class="tiers" id="tiers"></div>
+    </div>
+    <script>
+      fetch("./config.json")
+        .then((r) => r.json())
+        .then((cfg) => {
+          document.getElementById("title").textContent = `${cfg.appName} v${cfg.version}`;
+          const charsEl = document.getElementById("chars");
+          Object.values(cfg.characters || {}).forEach((c) => {
+            charsEl.innerHTML += `<div class="char"><img src="${c.image}" alt="${c.name}" /><div><strong>${c.name}</strong></div></div>`;
+          });
+          const tiersEl = document.getElementById("tiers");
+          Object.values(cfg.tiers || {}).forEach((t) => {
+            const limit = t.dailyMessages < 0 ? "Unlimited" : `${t.dailyMessages} msgs/day`;
+            tiersEl.innerHTML += `<div class="tier"><span><strong>${t.label}</strong> (${limit})</span><span>₹${t.priceMonthly}/mo</span></div>`;
+          });
+        })
+        .catch(() => {
+          document.getElementById("tiers").innerHTML = "<div class='tier'>config.json load nahi ho paya</div>";
+        });
+    </script>
+  </body>
+</html>
