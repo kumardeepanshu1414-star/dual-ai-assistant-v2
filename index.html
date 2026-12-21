@@ -7,13 +7,19 @@
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0f172a" />
     <style>
-      body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
-      .card { max-width: 640px; margin: 0 auto; background: #1e293b; border-radius: 14px; padding: 20px; }
-      .chars { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
-      .char { background: #0f172a; padding: 10px; border-radius: 10px; text-align: center; }
-      .char img { width: 100%; height: 180px; object-fit: cover; border-radius: 8px; }
-      .tiers { display: grid; gap: 8px; }
+      body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+      .card { max-width: 640px; margin: 0 auto; background: #1e293b; border-radius: 14px; padding: 18px; }
+      .chars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+      .char { background: #0f172a; padding: 10px; border-radius: 10px; text-align: center; cursor: pointer; border: 2px solid transparent; }
+      .char.active { border-color: #38bdf8; }
+      .char img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; }
+      .avatar { display: none; height: 140px; align-items: center; justify-content: center; background: #1e293b; border-radius: 8px; font-size: 36px; font-weight: 700; }
+      .tiers { display: grid; gap: 8px; margin-bottom: 14px; }
       .tier { background: #0f172a; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; }
+      .chat-box { background: #0f172a; border-radius: 10px; padding: 12px; min-height: 110px; max-height: 220px; overflow-y: auto; margin-bottom: 10px; font-size: 14px; }
+      .row { display: flex; gap: 8px; }
+      input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+      button { padding: 10px 14px; border-radius: 8px; border: 0; background: #38bdf8; color: #0f172a; font-weight: 700; }
     </style>
   </head>
   <body>
@@ -22,25 +28,65 @@
       <div class="chars" id="chars"></div>
       <h3>Plans</h3>
       <div class="tiers" id="tiers"></div>
+      <div class="chat-box" id="chatBox">Kisi character ko chunein aur message likhein.</div>
+      <div class="row">
+        <input id="msgInput" placeholder="Message likhein..." />
+        <button id="sendBtn">Send</button>
+      </div>
     </div>
     <script>
+      let selectedChar = "Aarav";
+      let usedToday = Number(localStorage.getItem("dual_ai_used") || "0");
+      let dailyLimit = 20;
+
       fetch("./config.json")
         .then((r) => r.json())
         .then((cfg) => {
           document.getElementById("title").textContent = `${cfg.appName} v${cfg.version}`;
           const charsEl = document.getElementById("chars");
-          Object.values(cfg.characters || {}).forEach((c) => {
-            charsEl.innerHTML += `<div class="char"><img src="${c.image}" alt="${c.name}" /><div><strong>${c.name}</strong></div></div>`;
+          Object.values(cfg.characters || {}).forEach((c, idx) => {
+            const initial = (c.name || "?").charAt(0).toUpperCase();
+            const activeClass = idx === 0 ? "active" : "";
+            charsEl.innerHTML += `
+              <div class="char ${activeClass}" data-name="${c.name}">
+                <img src="${c.image}" alt="${c.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div class="avatar">${initial}</div>
+                <div style="margin-top:8px;"><strong>${c.name}</strong></div>
+              </div>`;
           });
+          document.querySelectorAll(".char").forEach((el) => {
+            el.addEventListener("click", () => {
+              document.querySelectorAll(".char").forEach((x) => x.classList.remove("active"));
+              el.classList.add("active");
+              selectedChar = el.dataset.name;
+            });
+          });
+
           const tiersEl = document.getElementById("tiers");
-          Object.values(cfg.tiers || {}).forEach((t) => {
+          const tiers = Object.values(cfg.tiers || {});
+          if (tiers[0] && tiers[0].dailyMessages > 0) dailyLimit = tiers[0].dailyMessages;
+          tiers.forEach((t) => {
             const limit = t.dailyMessages < 0 ? "Unlimited" : `${t.dailyMessages} msgs/day`;
             tiersEl.innerHTML += `<div class="tier"><span><strong>${t.label}</strong> (${limit})</span><span>₹${t.priceMonthly}/mo</span></div>`;
           });
-        })
-        .catch(() => {
-          document.getElementById("tiers").innerHTML = "<div class='tier'>config.json load nahi ho paya</div>";
         });
+
+      const chatBox = document.getElementById("chatBox");
+      const msgInput = document.getElementById("msgInput");
+      document.getElementById("sendBtn").addEventListener("click", () => {
+        const text = msgInput.value.trim();
+        if (!text) return;
+        if (usedToday >= dailyLimit) {
+          chatBox.innerHTML += `<div><strong>System:</strong> Free limit (${dailyLimit}/day) poori ho gayi.</div>`;
+          return;
+        }
+        usedToday += 1;
+        localStorage.setItem("dual_ai_used", String(usedToday));
+        chatBox.innerHTML += `<div><strong>You:</strong> ${text}</div>`;
+        chatBox.innerHTML += `<div><strong>${selectedChar}:</strong> (${usedToday}/${dailyLimit}) Main sun raha hoon.</div>`;
+        msgInput.value = "";
+        chatBox.scrollTop = chatBox.scrollHeight;
+      });
     </script>
   </body>
 </html>
