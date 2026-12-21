@@ -35,6 +35,7 @@
       </div>
     </div>
     <script>
+      const API_URL = "https://lively-frog-97d1.kumardeepanshu1414.workers.dev";
       let selectedChar = "Aarav";
       let usedToday = Number(localStorage.getItem("dual_ai_used") || "0");
       let dailyLimit = 20;
@@ -73,19 +74,39 @@
 
       const chatBox = document.getElementById("chatBox");
       const msgInput = document.getElementById("msgInput");
-      document.getElementById("sendBtn").addEventListener("click", () => {
+      const sendBtn = document.getElementById("sendBtn");
+
+      sendBtn.addEventListener("click", async () => {
         const text = msgInput.value.trim();
         if (!text) return;
         if (usedToday >= dailyLimit) {
           chatBox.innerHTML += `<div><strong>System:</strong> Free limit (${dailyLimit}/day) poori ho gayi.</div>`;
           return;
         }
-        usedToday += 1;
-        localStorage.setItem("dual_ai_used", String(usedToday));
+
+        sendBtn.disabled = true;
         chatBox.innerHTML += `<div><strong>You:</strong> ${text}</div>`;
-        chatBox.innerHTML += `<div><strong>${selectedChar}:</strong> (${usedToday}/${dailyLimit}) Main sun raha hoon.</div>`;
         msgInput.value = "";
         chatBox.scrollTop = chatBox.scrollHeight;
+
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ character: selectedChar, message: text })
+          });
+          const data = await res.json();
+          const reply = data.reply || data.response || data.text || data.error || "Koi reply nahi aaya.";
+
+          usedToday += 1;
+          localStorage.setItem("dual_ai_used", String(usedToday));
+          chatBox.innerHTML += `<div><strong>${selectedChar}:</strong> (${usedToday}/${dailyLimit}) ${reply}</div>`;
+        } catch (err) {
+          chatBox.innerHTML += `<div><strong>System:</strong> Worker se connect nahi ho paya.</div>`;
+        } finally {
+          sendBtn.disabled = false;
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
       });
     </script>
   </body>
